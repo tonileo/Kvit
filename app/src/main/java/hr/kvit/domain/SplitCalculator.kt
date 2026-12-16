@@ -18,3 +18,12 @@ fun splitEqually(
         if (id == remainderReceiver) baseShare + remainder else baseShare
     }
 }
+
+fun isValidManualSplit(
+    amountCents: Long,
+    shares: Map<Long, Long>
+): Boolean =
+    amountCents >= 0 &&
+        shares.isNotEmpty() &&
+        shares.values.all { it >= 0 } &&
+        shares.values.sum() == amountCents
