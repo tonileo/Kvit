@@ -1,13 +1,12 @@
 package hr.kvit.ui.navigation
 
-import androidx.compose.material3.Button
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import hr.kvit.ui.grouplist.GroupListRoute
+import hr.kvit.ui.newgroup.NewGroupRoute
 
 @Composable
 fun KvitNavHost(modifier: Modifier = Modifier) {
@@ -25,9 +24,7 @@ fun KvitNavHost(modifier: Modifier = Modifier) {
             )
         }
         composable(Screen.NewGroup.route) {
-            Button(onClick = { navController.popBackStack() }) {
-                Text("Nova grupa")
-            }
+            NewGroupRoute(onBack = { navController.popBackStack() })
         }
     }
 }
