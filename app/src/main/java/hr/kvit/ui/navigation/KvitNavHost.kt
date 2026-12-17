@@ -7,6 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import hr.kvit.ui.grouplist.GroupListRoute
 
 @Composable
 fun KvitNavHost(modifier: Modifier = Modifier) {
@@ -18,9 +19,10 @@ fun KvitNavHost(modifier: Modifier = Modifier) {
         modifier = modifier
     ) {
         composable(Screen.GroupList.route) {
-            Button(onClick = { navController.navigate(Screen.NewGroup.route) }) {
-                Text("Popis grupa")
-            }
+            GroupListRoute(
+                onNewGroup = { navController.navigate(Screen.NewGroup.route) },
+                onGroupClick = {},
+            )
         }
         composable(Screen.NewGroup.route) {
             Button(onClick = { navController.popBackStack() }) {
