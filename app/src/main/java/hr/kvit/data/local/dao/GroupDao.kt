@@ -20,6 +20,9 @@ interface GroupDao {
     @Delete
     suspend fun delete(group: GroupEntity)
 
+    @Query("DELETE FROM `groups` WHERE id = :id")
+    suspend fun deleteById(id: Long)
+
     @Query("SELECT * FROM `groups` ORDER BY createdAt DESC")
     fun observeAll(): Flow<List<GroupEntity>>
 
@@ -32,6 +35,9 @@ interface GroupDao {
         """
     )
     fun observeAllWithMemberCount(): Flow<List<GroupWithMemberCount>>
+
+    @Query("SELECT * FROM `groups` WHERE id = :id")
+    suspend fun getById(id: Long): GroupEntity?
 
     @Query("SELECT * FROM `groups` WHERE id = :id")
     fun observeById(id: Long): Flow<GroupEntity?>

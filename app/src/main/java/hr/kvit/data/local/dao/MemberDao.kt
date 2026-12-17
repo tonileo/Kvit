@@ -23,5 +23,8 @@ interface MemberDao {
     suspend fun delete(member: MemberEntity)
 
     @Query("SELECT * FROM members WHERE groupId = :groupId ORDER BY id")
+    suspend fun getByGroup(groupId: Long): List<MemberEntity>
+
+    @Query("SELECT * FROM members WHERE groupId = :groupId ORDER BY id")
     fun observeByGroup(groupId: Long): Flow<List<MemberEntity>>
 }

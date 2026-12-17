@@ -2,9 +2,11 @@ package hr.kvit.ui.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import hr.kvit.ui.grouplist.GroupListRoute
 import hr.kvit.ui.newgroup.NewGroupRoute
 
@@ -21,9 +23,16 @@ fun KvitNavHost(modifier: Modifier = Modifier) {
             GroupListRoute(
                 onNewGroup = { navController.navigate(Screen.NewGroup.route) },
                 onGroupClick = {},
+                onEditGroup = { navController.navigate(Screen.EditGroup.createRoute(it)) },
             )
         }
         composable(Screen.NewGroup.route) {
+            NewGroupRoute(onBack = { navController.popBackStack() })
+        }
+        composable(
+            route = Screen.EditGroup.route,
+            arguments = listOf(navArgument(Screen.EditGroup.ARG_GROUP_ID) { type = NavType.LongType }),
+        ) {
             NewGroupRoute(onBack = { navController.popBackStack() })
         }
     }

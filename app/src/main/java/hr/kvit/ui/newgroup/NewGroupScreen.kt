@@ -75,7 +75,7 @@ fun NewGroupScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Nova grupa") },
+                title = { Text(if (state.isEditing) "Uredi grupu" else "Nova grupa") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Natrag")
@@ -143,13 +143,18 @@ fun NewGroupScreen(
             }
             itemsIndexed(state.members) { index, member ->
                 ListItem(
-                    headlineContent = { Text(member) },
+                    headlineContent = { Text(member.name) },
                     trailingContent = {
                         IconButton(onClick = { onRemoveMember(index) }) {
-                            Icon(Icons.Default.Close, contentDescription = "Ukloni $member")
+                            Icon(Icons.Default.Close, contentDescription = "Ukloni ${member.name}")
                         }
                     },
                 )
+            }
+            state.error?.let { error ->
+                item {
+                    Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+                }
             }
             item {
                 Button(
@@ -157,7 +162,7 @@ fun NewGroupScreen(
                     enabled = state.canSave,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text("Spremi grupu")
+                    Text(if (state.isEditing) "Spremi promjene" else "Spremi grupu")
                 }
             }
         }
