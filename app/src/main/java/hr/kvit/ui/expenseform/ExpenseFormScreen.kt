@@ -26,6 +26,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -59,6 +62,8 @@ fun ExpenseFormRoute(
         onAmountChange = viewModel::onAmountChange,
         onPaidByChange = viewModel::onPaidByChange,
         onParticipantToggle = viewModel::onParticipantToggle,
+        onSplitModeChange = viewModel::onSplitModeChange,
+        onManualShareChange = viewModel::onManualShareChange,
         onDateChange = viewModel::onDateChange,
     )
 }
@@ -72,6 +77,8 @@ fun ExpenseFormScreen(
     onAmountChange: (String) -> Unit,
     onPaidByChange: (Long) -> Unit,
     onParticipantToggle: (Long) -> Unit,
+    onSplitModeChange: (SplitMode) -> Unit,
+    onManualShareChange: (Long, String) -> Unit,
     onDateChange: (Long) -> Unit,
 ) {
     var showDatePicker by remember { mutableStateOf(false) }
@@ -139,6 +146,32 @@ fun ExpenseFormScreen(
                     ) {
                         Checkbox(checked = member.id in state.participantIds, onCheckedChange = null)
                         Text(member.name, modifier = Modifier.padding(start = 12.dp, top = 12.dp, bottom = 12.dp))
+                    }
+                }
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Način podjele", style = MaterialTheme.typography.titleSmall)
+                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                    SplitMode.entries.forEachIndexed { index, mode ->
+                        SegmentedButton(
+                            selected = state.splitMode == mode,
+                            onClick = { onSplitModeChange(mode) },
+                            shape = SegmentedButtonDefaults.itemShape(index, SplitMode.entries.size),
+                        ) {
+                            Text(if (mode == SplitMode.EQUAL) "Jednako" else "Ručno")
+                        }
+                    }
+                }
+                if (state.splitMode == SplitMode.MANUAL) {
+                    state.members.filter { it.id in state.participantIds }.forEach { member ->
+                        OutlinedTextField(
+                            value = state.manualShareInputs[member.id].orEmpty(),
+                            onValueChange = { onManualShareChange(member.id, it) },
+                            label = { Text(member.name) },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
                     }
                 }
             }

@@ -20,6 +20,8 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.ZoneOffset
 
+enum class SplitMode { EQUAL, MANUAL }
+
 data class ExpenseFormUiState(
     val isLoading: Boolean = true,
     val description: String = "",
@@ -27,6 +29,8 @@ data class ExpenseFormUiState(
     val members: List<MemberEntity> = emptyList(),
     val paidByMemberId: Long? = null,
     val participantIds: Set<Long> = emptySet(),
+    val splitMode: SplitMode = SplitMode.EQUAL,
+    val manualShareInputs: Map<Long, String> = emptyMap(),
     val dateMillis: Long = LocalDate.now().atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
 )
 
@@ -55,10 +59,21 @@ class ExpenseFormViewModel(
     fun onDescriptionChange(value: String) = _uiState.update { it.copy(description = value) }
 
     fun onAmountChange(value: String) {
-        if (value.all { it.isDigit() || it == ',' || it == '.' } && value.count { it == ',' || it == '.' } <= 1) {
+        if (isValidAmountInput(value)) {
             _uiState.update { it.copy(amountInput = value) }
         }
     }
+
+    fun onSplitModeChange(mode: SplitMode) = _uiState.update { it.copy(splitMode = mode) }
+
+    fun onManualShareChange(memberId: Long, value: String) {
+        if (isValidAmountInput(value)) {
+            _uiState.update { it.copy(manualShareInputs = it.manualShareInputs + (memberId to value)) }
+        }
+    }
+
+    private fun isValidAmountInput(value: String): Boolean =
+        value.all { it.isDigit() || it == ',' || it == '.' } && value.count { it == ',' || it == '.' } <= 1
 
     fun onPaidByChange(memberId: Long) = _uiState.update { it.copy(paidByMemberId = memberId) }
 
