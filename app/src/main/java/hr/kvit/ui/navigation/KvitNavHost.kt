@@ -7,6 +7,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import hr.kvit.ui.expenseform.ExpenseFormRoute
 import hr.kvit.ui.groupdetail.GroupDetailRoute
 import hr.kvit.ui.grouplist.GroupListRoute
 import hr.kvit.ui.newgroup.NewGroupRoute
@@ -33,8 +34,15 @@ fun KvitNavHost(modifier: Modifier = Modifier) {
         ) {
             GroupDetailRoute(
                 onBack = { navController.popBackStack() },
+                onAddExpense = { navController.navigate(Screen.AddExpense.createRoute(it)) },
                 onEditExpense = {},
             )
+        }
+        composable(
+            route = Screen.AddExpense.route,
+            arguments = listOf(navArgument(Screen.AddExpense.ARG_GROUP_ID) { type = NavType.LongType }),
+        ) {
+            ExpenseFormRoute(onBack = { navController.popBackStack() })
         }
         composable(Screen.NewGroup.route) {
             NewGroupRoute(onBack = { navController.popBackStack() })

@@ -6,7 +6,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
@@ -32,6 +34,7 @@ private enum class DetailTab(val title: String) {
 @Composable
 fun GroupDetailRoute(
     onBack: () -> Unit,
+    onAddExpense: (Long) -> Unit,
     onEditExpense: (Long) -> Unit,
     viewModel: GroupDetailViewModel = viewModel(factory = GroupDetailViewModel.Factory),
 ) {
@@ -39,6 +42,7 @@ fun GroupDetailRoute(
     GroupDetailScreen(
         state = state,
         onBack = onBack,
+        onAddExpense = { state.group?.let { onAddExpense(it.id) } },
         onEditExpense = onEditExpense,
         onDeleteRequest = viewModel::onDeleteRequest,
         onDeleteConfirm = viewModel::onDeleteConfirm,
@@ -51,6 +55,7 @@ fun GroupDetailRoute(
 fun GroupDetailScreen(
     state: GroupDetailUiState,
     onBack: () -> Unit,
+    onAddExpense: () -> Unit,
     onEditExpense: (Long) -> Unit,
     onDeleteRequest: (ExpenseItem) -> Unit,
     onDeleteConfirm: () -> Unit,
@@ -69,6 +74,11 @@ fun GroupDetailScreen(
                     }
                 },
             )
+        },
+        floatingActionButton = {
+            FloatingActionButton(onClick = onAddExpense) {
+                Icon(Icons.Default.Add, contentDescription = "Dodaj trošak")
+            }
         },
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
