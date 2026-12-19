@@ -32,7 +32,11 @@ data class ExpenseFormUiState(
     val splitMode: SplitMode = SplitMode.EQUAL,
     val manualShareInputs: Map<Long, String> = emptyMap(),
     val dateMillis: Long = LocalDate.now().atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
-)
+    val showErrors: Boolean = false,
+) {
+    val errors: ExpenseFormErrors
+        get() = if (showErrors) validateExpenseForm(this) else ExpenseFormErrors()
+}
 
 class ExpenseFormViewModel(
     private val memberRepository: MemberRepository,
@@ -83,6 +87,11 @@ class ExpenseFormViewModel(
     }
 
     fun onDateChange(millis: Long) = _uiState.update { it.copy(dateMillis = millis) }
+
+    fun onSaveClick() {
+        _uiState.update { it.copy(showErrors = true) }
+        if (validateExpenseForm(_uiState.value).hasErrors) return
+    }
 
     companion object {
         val Factory = viewModelFactory {

@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.semantics.Role
@@ -65,6 +66,7 @@ fun ExpenseFormRoute(
         onSplitModeChange = viewModel::onSplitModeChange,
         onManualShareChange = viewModel::onManualShareChange,
         onDateChange = viewModel::onDateChange,
+        onSaveClick = viewModel::onSaveClick,
     )
 }
 
@@ -80,8 +82,10 @@ fun ExpenseFormScreen(
     onSplitModeChange: (SplitMode) -> Unit,
     onManualShareChange: (Long, String) -> Unit,
     onDateChange: (Long) -> Unit,
+    onSaveClick: () -> Unit,
 ) {
     var showDatePicker by remember { mutableStateOf(false) }
+    val errors = state.errors
 
     Scaffold(
         topBar = {
@@ -107,6 +111,8 @@ fun ExpenseFormScreen(
                 value = state.description,
                 onValueChange = onDescriptionChange,
                 label = { Text("Opis") },
+                isError = errors.description != null,
+                supportingText = errors.description?.let { { Text(it) } },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 modifier = Modifier.fillMaxWidth(),
@@ -115,6 +121,8 @@ fun ExpenseFormScreen(
                 value = state.amountInput,
                 onValueChange = onAmountChange,
                 label = { Text("Iznos") },
+                isError = errors.amount != null,
+                supportingText = errors.amount?.let { { Text(it) } },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 modifier = Modifier.fillMaxWidth(),
@@ -148,6 +156,9 @@ fun ExpenseFormScreen(
                         Text(member.name, modifier = Modifier.padding(start = 12.dp, top = 12.dp, bottom = 12.dp))
                     }
                 }
+                errors.participants?.let {
+                    Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                }
             }
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Način podjele", style = MaterialTheme.typography.titleSmall)
@@ -170,8 +181,12 @@ fun ExpenseFormScreen(
                             label = { Text(member.name) },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            isError = errors.manualShares != null,
                             modifier = Modifier.fillMaxWidth(),
                         )
+                    }
+                    errors.manualShares?.let {
+                        Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }
@@ -187,6 +202,9 @@ fun ExpenseFormScreen(
                 },
                 modifier = Modifier.fillMaxWidth(),
             )
+            Button(onClick = onSaveClick, modifier = Modifier.fillMaxWidth()) {
+                Text("Spremi")
+            }
         }
     }
 
