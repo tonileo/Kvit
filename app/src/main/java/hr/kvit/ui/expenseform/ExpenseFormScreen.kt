@@ -231,7 +231,7 @@ fun ExpenseFormScreen(
     }
 }
 
-private fun formatDate(millis: Long): String =
+internal fun formatDate(millis: Long): String =
     SimpleDateFormat("dd.MM.yyyy.", Locale.getDefault())
         .apply { timeZone = TimeZone.getTimeZone("UTC") }
         .format(Date(millis))
