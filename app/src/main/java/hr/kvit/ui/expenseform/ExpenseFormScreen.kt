@@ -18,6 +18,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -71,6 +73,9 @@ fun ExpenseFormRoute(
         onManualShareChange = viewModel::onManualShareChange,
         onDateChange = viewModel::onDateChange,
         onSaveClick = viewModel::onSaveClick,
+        onDeleteRequest = viewModel::onDeleteRequest,
+        onDeleteConfirm = viewModel::onDeleteConfirm,
+        onDeleteDismiss = viewModel::onDeleteDismiss,
     )
 }
 
@@ -87,6 +92,9 @@ fun ExpenseFormScreen(
     onManualShareChange: (Long, String) -> Unit,
     onDateChange: (Long) -> Unit,
     onSaveClick: () -> Unit,
+    onDeleteRequest: () -> Unit,
+    onDeleteConfirm: () -> Unit,
+    onDeleteDismiss: () -> Unit,
 ) {
     var showDatePicker by remember { mutableStateOf(false) }
     val errors = state.errors
@@ -94,10 +102,17 @@ fun ExpenseFormScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Novi trošak") },
+                title = { Text(if (state.isEditing) "Uredi trošak" else "Novi trošak") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Natrag")
+                    }
+                },
+                actions = {
+                    if (state.isEditing) {
+                        IconButton(onClick = onDeleteRequest) {
+                            Icon(Icons.Default.Delete, contentDescription = "Obriši trošak")
+                        }
                     }
                 },
             )
@@ -210,6 +225,16 @@ fun ExpenseFormScreen(
                 Text("Spremi")
             }
         }
+    }
+
+    if (state.showDeleteDialog) {
+        AlertDialog(
+            onDismissRequest = onDeleteDismiss,
+            title = { Text("Obrisati trošak?") },
+            text = { Text("Trošak i njegovi udjeli bit će trajno obrisani.") },
+            confirmButton = { TextButton(onClick = onDeleteConfirm) { Text("Obriši") } },
+            dismissButton = { TextButton(onClick = onDeleteDismiss) { Text("Odustani") } },
+        )
     }
 
     if (showDatePicker) {

@@ -31,12 +31,22 @@ fun KvitNavHost(modifier: Modifier = Modifier) {
         composable(
             route = Screen.GroupDetail.route,
             arguments = listOf(navArgument(Screen.GroupDetail.ARG_GROUP_ID) { type = NavType.LongType }),
-        ) {
+        ) { entry ->
+            val groupId = checkNotNull(entry.arguments).getLong(Screen.GroupDetail.ARG_GROUP_ID)
             GroupDetailRoute(
                 onBack = { navController.popBackStack() },
                 onAddExpense = { navController.navigate(Screen.AddExpense.createRoute(it)) },
-                onEditExpense = {},
+                onEditExpense = { navController.navigate(Screen.EditExpense.createRoute(groupId, it)) },
             )
+        }
+        composable(
+            route = Screen.EditExpense.route,
+            arguments = listOf(
+                navArgument(Screen.EditExpense.ARG_GROUP_ID) { type = NavType.LongType },
+                navArgument(Screen.EditExpense.ARG_EXPENSE_ID) { type = NavType.LongType },
+            ),
+        ) {
+            ExpenseFormRoute(onBack = { navController.popBackStack() })
         }
         composable(
             route = Screen.AddExpense.route,

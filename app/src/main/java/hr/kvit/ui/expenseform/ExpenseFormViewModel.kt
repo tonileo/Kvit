@@ -39,6 +39,8 @@ data class ExpenseFormUiState(
     val showErrors: Boolean = false,
     val isSaving: Boolean = false,
     val saved: Boolean = false,
+    val isEditing: Boolean = false,
+    val showDeleteDialog: Boolean = false,
 ) {
     val errors: ExpenseFormErrors
         get() = if (showErrors) validateExpenseForm(this) else ExpenseFormErrors()
@@ -48,7 +50,10 @@ class ExpenseFormViewModel(
     private val memberRepository: MemberRepository,
     private val expenseRepository: ExpenseRepository,
     private val groupId: Long,
+    private val expenseId: Long?,
 ) : ViewModel() {
+
+    private var existingExpense: ExpenseEntity? = null
 
     private val _uiState = MutableStateFlow(ExpenseFormUiState())
     val uiState: StateFlow<ExpenseFormUiState> = _uiState.asStateFlow()
@@ -56,13 +61,35 @@ class ExpenseFormViewModel(
     init {
         viewModelScope.launch {
             val members = memberRepository.observeByGroup(groupId).first()
+            val existing = expenseId?.let { expenseRepository.getById(it) }
+            existingExpense = existing?.expense
             _uiState.update {
-                it.copy(
-                    isLoading = false,
-                    members = members,
-                    paidByMemberId = members.firstOrNull()?.id,
-                    participantIds = members.map { m -> m.id }.toSet(),
-                )
+                if (existing == null) {
+                    it.copy(
+                        isLoading = false,
+                        members = members,
+                        paidByMemberId = members.firstOrNull()?.id,
+                        participantIds = members.map { m -> m.id }.toSet(),
+                    )
+                } else {
+                    val shares = existing.shares.associate { s -> s.memberId to s.shareCents }
+                    it.copy(
+                        isLoading = false,
+                        members = members,
+                        isEditing = true,
+                        description = existing.expense.description,
+                        amountInput = formatCents(existing.expense.amountCents),
+                        paidByMemberId = existing.expense.paidByMemberId,
+                        participantIds = shares.keys,
+                        splitMode = resolveSplitMode(
+                            existing.expense.amountCents,
+                            existing.expense.paidByMemberId,
+                            shares,
+                        ),
+                        manualShareInputs = shares.mapValues { (_, cents) -> formatCents(cents) },
+                        dateMillis = existing.expense.date,
+                    )
+                }
             }
         }
     }
@@ -105,6 +132,7 @@ class ExpenseFormViewModel(
         val shares = calculateShares(state, amountCents, payerId)
 
         val expense = ExpenseEntity(
+            id = existingExpense?.id ?: 0,
             groupId = groupId,
             description = state.description.trim(),
             amountCents = amountCents,
@@ -117,7 +145,24 @@ class ExpenseFormViewModel(
 
         _uiState.update { it.copy(isSaving = true) }
         viewModelScope.launch {
-            expenseRepository.add(expense, shareEntities)
+            if (existingExpense != null) {
+                expenseRepository.update(expense, shareEntities)
+            } else {
+                expenseRepository.add(expense, shareEntities)
+            }
+            _uiState.update { it.copy(isSaving = false, saved = true) }
+        }
+    }
+
+    fun onDeleteRequest() = _uiState.update { it.copy(showDeleteDialog = true) }
+
+    fun onDeleteDismiss() = _uiState.update { it.copy(showDeleteDialog = false) }
+
+    fun onDeleteConfirm() {
+        val expense = existingExpense ?: return
+        _uiState.update { it.copy(showDeleteDialog = false, isSaving = true) }
+        viewModelScope.launch {
+            expenseRepository.delete(expense)
             _uiState.update { it.copy(isSaving = false, saved = true) }
         }
     }
@@ -134,9 +179,16 @@ class ExpenseFormViewModel(
         val Factory = viewModelFactory {
             initializer {
                 val app = this[APPLICATION_KEY] as Application
-                val groupId = checkNotNull(createSavedStateHandle().get<Long>(Screen.AddExpense.ARG_GROUP_ID))
+                val handle = createSavedStateHandle()
+                val groupId = checkNotNull(handle.get<Long>(Screen.AddExpense.ARG_GROUP_ID))
+                val expenseId = handle.get<Long>(Screen.EditExpense.ARG_EXPENSE_ID)
                 val db = AppDatabase.getInstance(app)
-                ExpenseFormViewModel(MemberRepository(db.memberDao()), ExpenseRepository(db.expenseDao()), groupId)
+                ExpenseFormViewModel(
+                    MemberRepository(db.memberDao()),
+                    ExpenseRepository(db.expenseDao()),
+                    groupId,
+                    expenseId,
+                )
             }
         }
     }
