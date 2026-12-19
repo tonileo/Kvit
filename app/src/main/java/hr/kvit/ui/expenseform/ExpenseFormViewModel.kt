@@ -26,6 +26,7 @@ data class ExpenseFormUiState(
     val amountInput: String = "",
     val members: List<MemberEntity> = emptyList(),
     val paidByMemberId: Long? = null,
+    val participantIds: Set<Long> = emptySet(),
     val dateMillis: Long = LocalDate.now().atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
 )
 
@@ -45,6 +46,7 @@ class ExpenseFormViewModel(
                     isLoading = false,
                     members = members,
                     paidByMemberId = members.firstOrNull()?.id,
+                    participantIds = members.map { m -> m.id }.toSet(),
                 )
             }
         }
@@ -59,6 +61,11 @@ class ExpenseFormViewModel(
     }
 
     fun onPaidByChange(memberId: Long) = _uiState.update { it.copy(paidByMemberId = memberId) }
+
+    fun onParticipantToggle(memberId: Long) = _uiState.update {
+        val updated = if (memberId in it.participantIds) it.participantIds - memberId else it.participantIds + memberId
+        it.copy(participantIds = updated)
+    }
 
     fun onDateChange(millis: Long) = _uiState.update { it.copy(dateMillis = millis) }
 

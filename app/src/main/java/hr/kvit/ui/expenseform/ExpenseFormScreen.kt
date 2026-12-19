@@ -2,6 +2,11 @@ package hr.kvit.ui.expenseform
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Checkbox
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -53,6 +58,7 @@ fun ExpenseFormRoute(
         onDescriptionChange = viewModel::onDescriptionChange,
         onAmountChange = viewModel::onAmountChange,
         onPaidByChange = viewModel::onPaidByChange,
+        onParticipantToggle = viewModel::onParticipantToggle,
         onDateChange = viewModel::onDateChange,
     )
 }
@@ -65,6 +71,7 @@ fun ExpenseFormScreen(
     onDescriptionChange: (String) -> Unit,
     onAmountChange: (String) -> Unit,
     onPaidByChange: (Long) -> Unit,
+    onParticipantToggle: (Long) -> Unit,
     onDateChange: (Long) -> Unit,
 ) {
     var showDatePicker by remember { mutableStateOf(false) }
@@ -114,6 +121,24 @@ fun ExpenseFormScreen(
                             onClick = { onPaidByChange(member.id) },
                             label = { Text(member.name) },
                         )
+                    }
+                }
+            }
+            Column {
+                Text("Podijeljeno među", style = MaterialTheme.typography.titleSmall)
+                state.members.forEach { member ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .toggleable(
+                                value = member.id in state.participantIds,
+                                role = Role.Checkbox,
+                                onValueChange = { onParticipantToggle(member.id) },
+                            ),
+                    ) {
+                        Checkbox(checked = member.id in state.participantIds, onCheckedChange = null)
+                        Text(member.name, modifier = Modifier.padding(start = 12.dp, top = 12.dp, bottom = 12.dp))
                     }
                 }
             }
