@@ -35,6 +35,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -56,6 +57,9 @@ fun ExpenseFormRoute(
     viewModel: ExpenseFormViewModel = viewModel(factory = ExpenseFormViewModel.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    LaunchedEffect(state.saved) {
+        if (state.saved) onBack()
+    }
     ExpenseFormScreen(
         state = state,
         onBack = onBack,
@@ -202,7 +206,7 @@ fun ExpenseFormScreen(
                 },
                 modifier = Modifier.fillMaxWidth(),
             )
-            Button(onClick = onSaveClick, modifier = Modifier.fillMaxWidth()) {
+            Button(onClick = onSaveClick, enabled = !state.isSaving, modifier = Modifier.fillMaxWidth()) {
                 Text("Spremi")
             }
         }

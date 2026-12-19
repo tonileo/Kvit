@@ -8,8 +8,12 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import hr.kvit.data.local.AppDatabase
+import hr.kvit.data.local.entity.ExpenseEntity
+import hr.kvit.data.local.entity.ExpenseShareEntity
 import hr.kvit.data.local.entity.MemberEntity
+import hr.kvit.data.repository.ExpenseRepository
 import hr.kvit.data.repository.MemberRepository
+import hr.kvit.domain.splitEqually
 import hr.kvit.ui.navigation.Screen
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -33,6 +37,8 @@ data class ExpenseFormUiState(
     val manualShareInputs: Map<Long, String> = emptyMap(),
     val dateMillis: Long = LocalDate.now().atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
     val showErrors: Boolean = false,
+    val isSaving: Boolean = false,
+    val saved: Boolean = false,
 ) {
     val errors: ExpenseFormErrors
         get() = if (showErrors) validateExpenseForm(this) else ExpenseFormErrors()
@@ -40,6 +46,7 @@ data class ExpenseFormUiState(
 
 class ExpenseFormViewModel(
     private val memberRepository: MemberRepository,
+    private val expenseRepository: ExpenseRepository,
     private val groupId: Long,
 ) : ViewModel() {
 
@@ -90,15 +97,46 @@ class ExpenseFormViewModel(
 
     fun onSaveClick() {
         _uiState.update { it.copy(showErrors = true) }
-        if (validateExpenseForm(_uiState.value).hasErrors) return
+        val state = _uiState.value
+        if (state.isSaving || validateExpenseForm(state).hasErrors) return
+
+        val amountCents = parseAmountToCents(state.amountInput) ?: return
+        val payerId = state.paidByMemberId ?: return
+        val shares = calculateShares(state, amountCents, payerId)
+
+        val expense = ExpenseEntity(
+            groupId = groupId,
+            description = state.description.trim(),
+            amountCents = amountCents,
+            paidByMemberId = payerId,
+            date = state.dateMillis,
+        )
+        val shareEntities = shares.map { (memberId, cents) ->
+            ExpenseShareEntity(expenseId = 0, memberId = memberId, shareCents = cents)
+        }
+
+        _uiState.update { it.copy(isSaving = true) }
+        viewModelScope.launch {
+            expenseRepository.add(expense, shareEntities)
+            _uiState.update { it.copy(isSaving = false, saved = true) }
+        }
     }
+
+    private fun calculateShares(state: ExpenseFormUiState, amountCents: Long, payerId: Long): Map<Long, Long> =
+        when (state.splitMode) {
+            SplitMode.EQUAL -> splitEqually(amountCents, state.participantIds.toList(), payerId)
+            SplitMode.MANUAL -> state.participantIds.associateWith { id ->
+                state.manualShareInputs[id]?.takeIf { it.isNotBlank() }?.let(::parseAmountToCents) ?: 0L
+            }
+        }
 
     companion object {
         val Factory = viewModelFactory {
             initializer {
                 val app = this[APPLICATION_KEY] as Application
                 val groupId = checkNotNull(createSavedStateHandle().get<Long>(Screen.AddExpense.ARG_GROUP_ID))
-                ExpenseFormViewModel(MemberRepository(AppDatabase.getInstance(app).memberDao()), groupId)
+                val db = AppDatabase.getInstance(app)
+                ExpenseFormViewModel(MemberRepository(db.memberDao()), ExpenseRepository(db.expenseDao()), groupId)
             }
         }
     }
