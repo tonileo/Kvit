@@ -7,6 +7,10 @@ sealed class Screen(val route: String) {
         const val ARG_GROUP_ID = "groupId"
         fun createRoute(groupId: Long) = "groups/$groupId"
     }
+    data object AddExpense : Screen("groups/{groupId}/expenses/new") {
+        const val ARG_GROUP_ID = "groupId"
+        fun createRoute(groupId: Long) = "groups/$groupId/expenses/new"
+    }
     data object EditGroup: Screen("groups/{groupId}/edit") {
         const val ARG_GROUP_ID = "groupId"
         fun createRoute(groupId: Long) = "groups/$groupId/edit"
