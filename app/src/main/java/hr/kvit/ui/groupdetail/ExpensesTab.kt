@@ -14,8 +14,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Receipt
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -24,9 +24,12 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import hr.kvit.ui.components.EmptyState
+import hr.kvit.ui.components.IconBadge
+import hr.kvit.ui.components.KvitCard
 import hr.kvit.ui.format.formatMoney
+import hr.kvit.ui.theme.AmountStyle
 import hr.kvit.ui.expenseform.formatDate
 
 @Composable
@@ -52,7 +55,12 @@ fun ExpensesTab(
     Box(modifier = Modifier.fillMaxSize()) {
         when {
             state.isLoading -> Unit
-            state.expenses.isEmpty() -> EmptyState(Modifier.align(Alignment.Center))
+            state.expenses.isEmpty() -> EmptyState(
+                icon = Icons.Default.Receipt,
+                title = "Još nema troškova",
+                message = "Dodaj prvi trošak gumbom Trošak.",
+                modifier = Modifier.align(Alignment.Center),
+            )
             else -> LazyColumn(
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 96.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -77,44 +85,29 @@ private fun ExpenseCard(
     onClick: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+    KvitCard(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
         Row(
-            modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
+            modifier = Modifier.padding(start = 14.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            IconBadge(Icons.Default.Receipt)
+            Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(item.expense.description, style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "Platio/la ${item.paidByName} · ${formatDate(item.expense.date)}",
-                    style = MaterialTheme.typography.bodyMedium,
+                    "${item.paidByName} je platio/la · ${formatDate(item.expense.date)}",
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             Spacer(Modifier.width(12.dp))
             Text(
                 formatMoney(item.expense.amountCents, currency),
-                style = MaterialTheme.typography.titleSmall,
+                style = MaterialTheme.typography.titleSmall.merge(AmountStyle),
             )
             IconButton(onClick = onDelete) {
                 Icon(Icons.Default.Delete, contentDescription = "Obriši trošak ${item.expense.description}")
             }
         }
-    }
-}
-
-@Composable
-private fun EmptyState(modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier.padding(32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text("Još nema troškova", style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
-        Text(
-            "Dodaj prvi trošak gumbom +.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
     }
 }

@@ -16,8 +16,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Group
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
@@ -26,16 +26,19 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import hr.kvit.data.local.relation.GroupWithMemberCount
+import hr.kvit.ui.components.EmptyState
+import hr.kvit.ui.components.IconBadge
+import hr.kvit.ui.components.KvitCard
+import hr.kvit.ui.components.KvitTopBar
+import hr.kvit.ui.theme.PillShape
 
 @Composable
 fun GroupListRoute(
@@ -81,10 +84,13 @@ fun GroupListScreen(
         )
     }
     Scaffold(
-        topBar = { TopAppBar(title = { Text("Moje grupe") }) },
+        topBar = { KvitTopBar(title = "Kvit", subtitle = "Moje grupe") },
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = onNewGroup,
+                shape = PillShape,
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
                 icon = { Icon(Icons.Default.Add, contentDescription = null) },
                 text = { Text("Nova grupa") },
             )
@@ -93,7 +99,12 @@ fun GroupListScreen(
         Box(modifier = Modifier.fillMaxSize().padding(padding)) {
             when {
                 state.isLoading -> Unit
-                state.groups.isEmpty() -> EmptyState(Modifier.align(Alignment.Center))
+                state.groups.isEmpty() -> EmptyState(
+                    icon = Icons.Default.Group,
+                    title = "Još nemaš nijednu grupu",
+                    message = "Stvori prvu grupu i dodaj članove s kojima dijeliš troškove.",
+                    modifier = Modifier.align(Alignment.Center),
+                )
                 else -> GroupList(state.groups, onGroupClick, onEditGroup, onDeleteRequest)
             }
         }
@@ -129,11 +140,13 @@ private fun GroupCard(
     onEdit: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+    KvitCard(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
         Row(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(start = 14.dp, top = 10.dp, bottom = 10.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            IconBadge(Icons.Default.Group)
+            Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(group.name, style = MaterialTheme.typography.titleMedium)
                 Text(
@@ -143,7 +156,7 @@ private fun GroupCard(
                 )
             }
             Spacer(Modifier.width(12.dp))
-            Text(group.currency, style = MaterialTheme.typography.labelLarge)
+            Text(group.currency, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
             IconButton(onClick = onEdit) {
                 Icon(Icons.Default.Edit, contentDescription = "Uredi grupu ${group.name}")
             }
@@ -151,23 +164,6 @@ private fun GroupCard(
                 Icon(Icons.Default.Delete, contentDescription = "Obriši grupu ${group.name}")
             }
         }
-    }
-}
-
-@Composable
-private fun EmptyState(modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier.padding(32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text("Još nemaš nijednu grupu", style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
-        Text(
-            "Stvori prvu grupu i dodaj članove s kojima dijeliš troškove.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
     }
 }
 
