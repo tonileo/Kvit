@@ -12,20 +12,15 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -36,6 +31,13 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import hr.kvit.ui.components.InitialAvatar
+import hr.kvit.ui.components.KvitCard
+import hr.kvit.ui.components.KvitFilterChip
+import hr.kvit.ui.components.KvitTopBar
+import hr.kvit.ui.components.PillButton
+import hr.kvit.ui.components.SectionLabel
+import hr.kvit.ui.components.kvitTextFieldColors
 
 @Composable
 fun NewGroupRoute(
@@ -74,13 +76,9 @@ fun NewGroupScreen(
 ) {
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(if (state.isEditing) "Uredi grupu" else "Nova grupa") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Natrag")
-                    }
-                },
+            KvitTopBar(
+                title = if (state.isEditing) "Uredi grupu" else "Nova grupa",
+                onBack = onBack,
             )
         },
     ) { padding ->
@@ -94,6 +92,8 @@ fun NewGroupScreen(
                     value = state.name,
                     onValueChange = onNameChange,
                     label = { Text("Naziv grupe") },
+                    shape = MaterialTheme.shapes.medium,
+                    colors = kvitTextFieldColors(),
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     modifier = Modifier.fillMaxWidth(),
@@ -101,20 +101,20 @@ fun NewGroupScreen(
             }
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Valuta", style = MaterialTheme.typography.titleSmall)
+                    SectionLabel("Valuta")
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         SupportedCurrencies.forEach { currency ->
-                            FilterChip(
+                            KvitFilterChip(
                                 selected = state.currency == currency,
                                 onClick = { onCurrencyChange(currency) },
-                                label = { Text(currency) },
+                                label = currency,
                             )
                         }
                     }
                 }
             }
             item {
-                Text("Članovi", style = MaterialTheme.typography.titleSmall)
+                SectionLabel("Članovi")
             }
             item {
                 Row(
@@ -125,6 +125,8 @@ fun NewGroupScreen(
                         value = state.memberInput,
                         onValueChange = onMemberInputChange,
                         label = { Text("Ime člana") },
+                        shape = MaterialTheme.shapes.medium,
+                        colors = kvitTextFieldColors(),
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(
                             capitalization = KeyboardCapitalization.Words,
@@ -142,14 +144,22 @@ fun NewGroupScreen(
                 }
             }
             itemsIndexed(state.members) { index, member ->
-                ListItem(
-                    headlineContent = { Text(member.name) },
-                    trailingContent = {
+                KvitCard(modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier.padding(start = 14.dp, top = 4.dp, bottom = 4.dp, end = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        InitialAvatar(member.name)
+                        Text(
+                            member.name,
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.weight(1f).padding(horizontal = 12.dp),
+                        )
                         IconButton(onClick = { onRemoveMember(index) }) {
                             Icon(Icons.Default.Close, contentDescription = "Ukloni ${member.name}")
                         }
-                    },
-                )
+                    }
+                }
             }
             state.error?.let { error ->
                 item {
@@ -157,13 +167,11 @@ fun NewGroupScreen(
                 }
             }
             item {
-                Button(
+                PillButton(
+                    text = if (state.isEditing) "Spremi promjene" else "Spremi grupu",
                     onClick = onSave,
                     enabled = state.canSave,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(if (state.isEditing) "Spremi promjene" else "Spremi grupu")
-                }
+                )
             }
         }
     }

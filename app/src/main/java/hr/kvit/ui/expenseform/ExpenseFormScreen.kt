@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.semantics.Role
@@ -16,14 +15,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -34,7 +31,6 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -48,6 +44,13 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import hr.kvit.ui.components.InitialAvatar
+import hr.kvit.ui.components.KvitCard
+import hr.kvit.ui.components.KvitFilterChip
+import hr.kvit.ui.components.KvitTopBar
+import hr.kvit.ui.components.PillButton
+import hr.kvit.ui.components.SectionLabel
+import hr.kvit.ui.components.kvitTextFieldColors
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -101,13 +104,9 @@ fun ExpenseFormScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(if (state.isEditing) "Uredi trošak" else "Novi trošak") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Natrag")
-                    }
-                },
+            KvitTopBar(
+                title = if (state.isEditing) "Uredi trošak" else "Novi trošak",
+                onBack = onBack,
                 actions = {
                     if (state.isEditing) {
                         IconButton(onClick = onDeleteRequest) {
@@ -130,6 +129,8 @@ fun ExpenseFormScreen(
                 value = state.description,
                 onValueChange = onDescriptionChange,
                 label = { Text("Opis") },
+                shape = MaterialTheme.shapes.medium,
+                colors = kvitTextFieldColors(),
                 isError = errors.description != null,
                 supportingText = errors.description?.let { { Text(it) } },
                 singleLine = true,
@@ -140,6 +141,9 @@ fun ExpenseFormScreen(
                 value = state.amountInput,
                 onValueChange = onAmountChange,
                 label = { Text("Iznos") },
+                shape = MaterialTheme.shapes.medium,
+                colors = kvitTextFieldColors(),
+                textStyle = MaterialTheme.typography.headlineSmall,
                 isError = errors.amount != null,
                 supportingText = errors.amount?.let { { Text(it) } },
                 singleLine = true,
@@ -147,32 +151,40 @@ fun ExpenseFormScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Tko je platio", style = MaterialTheme.typography.titleSmall)
+                SectionLabel("Tko je platio")
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     state.members.forEach { member ->
-                        FilterChip(
+                        KvitFilterChip(
                             selected = state.paidByMemberId == member.id,
                             onClick = { onPaidByChange(member.id) },
-                            label = { Text(member.name) },
+                            label = member.name,
                         )
                     }
                 }
             }
-            Column {
-                Text("Podijeljeno među", style = MaterialTheme.typography.titleSmall)
-                state.members.forEach { member ->
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .toggleable(
-                                value = member.id in state.participantIds,
-                                role = Role.Checkbox,
-                                onValueChange = { onParticipantToggle(member.id) },
-                            ),
-                    ) {
-                        Checkbox(checked = member.id in state.participantIds, onCheckedChange = null)
-                        Text(member.name, modifier = Modifier.padding(start = 12.dp, top = 12.dp, bottom = 12.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SectionLabel("Podijeljeno među")
+                KvitCard(modifier = Modifier.fillMaxWidth()) {
+                    state.members.forEach { member ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .toggleable(
+                                    value = member.id in state.participantIds,
+                                    role = Role.Checkbox,
+                                    onValueChange = { onParticipantToggle(member.id) },
+                                )
+                                .padding(horizontal = 14.dp, vertical = 6.dp),
+                        ) {
+                            Checkbox(checked = member.id in state.participantIds, onCheckedChange = null)
+                            InitialAvatar(member.name, modifier = Modifier.padding(start = 12.dp))
+                            Text(
+                                member.name,
+                                style = MaterialTheme.typography.titleMedium,
+                                modifier = Modifier.padding(start = 12.dp),
+                            )
+                        }
                     }
                 }
                 errors.participants?.let {
@@ -180,13 +192,19 @@ fun ExpenseFormScreen(
                 }
             }
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Način podjele", style = MaterialTheme.typography.titleSmall)
+                SectionLabel("Način podjele")
                 SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                     SplitMode.entries.forEachIndexed { index, mode ->
                         SegmentedButton(
                             selected = state.splitMode == mode,
                             onClick = { onSplitModeChange(mode) },
                             shape = SegmentedButtonDefaults.itemShape(index, SplitMode.entries.size),
+                            colors = SegmentedButtonDefaults.colors(
+                                activeContainerColor = MaterialTheme.colorScheme.primary,
+                                activeContentColor = MaterialTheme.colorScheme.onPrimary,
+                                inactiveContainerColor = MaterialTheme.colorScheme.surface,
+                                inactiveBorderColor = MaterialTheme.colorScheme.outlineVariant,
+                            ),
                         ) {
                             Text(if (mode == SplitMode.EQUAL) "Jednako" else "Ručno")
                         }
@@ -198,6 +216,8 @@ fun ExpenseFormScreen(
                             value = state.manualShareInputs[member.id].orEmpty(),
                             onValueChange = { onManualShareChange(member.id, it) },
                             label = { Text(member.name) },
+                            shape = MaterialTheme.shapes.medium,
+                            colors = kvitTextFieldColors(),
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             isError = errors.manualShares != null,
@@ -214,6 +234,8 @@ fun ExpenseFormScreen(
                 onValueChange = {},
                 readOnly = true,
                 label = { Text("Datum") },
+                shape = MaterialTheme.shapes.medium,
+                colors = kvitTextFieldColors(),
                 trailingIcon = {
                     IconButton(onClick = { showDatePicker = true }) {
                         Icon(Icons.Default.DateRange, contentDescription = "Odaberi datum")
@@ -221,9 +243,7 @@ fun ExpenseFormScreen(
                 },
                 modifier = Modifier.fillMaxWidth(),
             )
-            Button(onClick = onSaveClick, enabled = !state.isSaving, modifier = Modifier.fillMaxWidth()) {
-                Text("Spremi")
-            }
+            PillButton(text = "Spremi trošak", onClick = onSaveClick, enabled = !state.isSaving)
         }
     }
 
