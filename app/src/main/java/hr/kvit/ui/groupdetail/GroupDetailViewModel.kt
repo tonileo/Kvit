@@ -13,6 +13,7 @@ import hr.kvit.data.local.entity.GroupEntity
 import hr.kvit.data.repository.ExpenseRepository
 import hr.kvit.data.repository.GroupRepository
 import hr.kvit.data.repository.MemberRepository
+import hr.kvit.domain.calculateBalances
 import hr.kvit.ui.navigation.Screen
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -28,9 +29,16 @@ data class ExpenseItem(
     val shareCount: Int,
 )
 
+data class BalanceItem(
+    val memberId: Long,
+    val name: String,
+    val balanceCents: Long,
+)
+
 data class GroupDetailUiState(
     val group: GroupEntity? = null,
     val expenses: List<ExpenseItem> = emptyList(),
+    val balances: List<BalanceItem> = emptyList(),
     val isLoading: Boolean = true,
     val expenseToDelete: ExpenseItem? = null,
 )
@@ -51,8 +59,12 @@ class GroupDetailViewModel(
         expenseToDelete,
     ) { group, members, expenses, pending ->
         val names = members.associate { it.id to it.name }
+        val balanceByMember = calculateBalances(members.map { it.id }, expenses)
         GroupDetailUiState(
             group = group,
+            balances = members
+                .map { BalanceItem(it.id, it.name, balanceByMember[it.id] ?: 0L) }
+                .sortedByDescending { it.balanceCents },
             expenses = expenses.map {
                 ExpenseItem(
                     expense = it.expense,

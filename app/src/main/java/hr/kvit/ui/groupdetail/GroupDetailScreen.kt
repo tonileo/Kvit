@@ -100,7 +100,7 @@ fun GroupDetailScreen(
                         onDeleteConfirm = onDeleteConfirm,
                         onDeleteDismiss = onDeleteDismiss,
                     )
-                    DetailTab.Balance -> Unit
+                    DetailTab.Balance -> BalanceTab(state = state)
                     DetailTab.Settlement -> Unit
                 }
             }
