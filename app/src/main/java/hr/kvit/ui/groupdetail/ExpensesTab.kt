@@ -26,7 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import hr.kvit.ui.expenseform.formatCents
+import hr.kvit.ui.format.formatMoney
 import hr.kvit.ui.expenseform.formatDate
 
 @Composable
@@ -92,7 +92,7 @@ private fun ExpenseCard(
             }
             Spacer(Modifier.width(12.dp))
             Text(
-                "${formatCents(item.expense.amountCents)} $currency".trim(),
+                formatMoney(item.expense.amountCents, currency),
                 style = MaterialTheme.typography.titleSmall,
             )
             IconButton(onClick = onDelete) {

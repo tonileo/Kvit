@@ -17,7 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import hr.kvit.ui.expenseform.formatCents
+import hr.kvit.ui.format.formatMoney
 
 @Composable
 fun SettlementTab(state: GroupDetailUiState) {
@@ -56,7 +56,7 @@ private fun TransferCard(item: TransferItem, currency: String) {
                 modifier = Modifier.weight(1f),
             )
             Text(
-                "${formatCents(item.amountCents)} $currency".trim(),
+                formatMoney(item.amountCents, currency),
                 style = MaterialTheme.typography.titleMedium,
             )
         }

@@ -19,7 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import hr.kvit.ui.expenseform.formatCents
+import hr.kvit.ui.format.formatMoney
 
 @Composable
 fun BalanceTab(state: GroupDetailUiState) {
@@ -68,7 +68,7 @@ private fun BalanceCard(item: BalanceItem, currency: String) {
                 )
             }
             Text(
-                "$sign${formatCents(item.balanceCents)} $currency".trim(),
+                sign + formatMoney(item.balanceCents, currency),
                 style = MaterialTheme.typography.titleMedium,
                 color = color,
             )
