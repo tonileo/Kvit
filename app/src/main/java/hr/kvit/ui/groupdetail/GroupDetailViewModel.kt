@@ -46,11 +46,20 @@ data class TransferItem(
     val toMemberId: Long = 0,
 )
 
+data class PaymentItem(
+    val id: Long,
+    val fromName: String,
+    val toName: String,
+    val amountCents: Long,
+    val createdAt: Long,
+)
+
 data class GroupDetailUiState(
     val group: GroupEntity? = null,
     val expenses: List<ExpenseItem> = emptyList(),
     val balances: List<BalanceItem> = emptyList(),
     val transfers: List<TransferItem> = emptyList(),
+    val payments: List<PaymentItem> = emptyList(),
     val isLoading: Boolean = true,
     val expenseToDelete: ExpenseItem? = null,
 )
@@ -88,6 +97,15 @@ class GroupDetailViewModel(
                     toMemberId = it.toMemberId,
                 )
             },
+            payments = payments.map {
+                PaymentItem(
+                    id = it.id,
+                    fromName = names[it.fromMemberId].orEmpty(),
+                    toName = names[it.toMemberId].orEmpty(),
+                    amountCents = it.amountCents,
+                    createdAt = it.createdAt,
+                )
+            },
             expenses = expenses.map {
                 ExpenseItem(
                     expense = it.expense,
@@ -117,6 +135,10 @@ class GroupDetailViewModel(
                 )
             )
         }
+    }
+
+    fun onUndoPayment(item: PaymentItem) {
+        viewModelScope.launch { paidTransferRepository.remove(item.id) }
     }
 
     fun onDeleteDismiss() = expenseToDelete.update { null }

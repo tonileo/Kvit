@@ -60,6 +60,7 @@ fun GroupDetailRoute(
         onDeleteConfirm = viewModel::onDeleteConfirm,
         onDeleteDismiss = viewModel::onDeleteDismiss,
         onMarkPaid = viewModel::onMarkPaid,
+        onUndoPayment = viewModel::onUndoPayment,
     )
 }
 
@@ -74,6 +75,7 @@ fun GroupDetailScreen(
     onDeleteConfirm: () -> Unit,
     onDeleteDismiss: () -> Unit,
     onMarkPaid: (TransferItem) -> Unit,
+    onUndoPayment: (PaymentItem) -> Unit,
 ) {
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     val tabs = DetailTab.entries
@@ -149,7 +151,7 @@ fun GroupDetailScreen(
                         onDeleteDismiss = onDeleteDismiss,
                     )
                     DetailTab.Balance -> BalanceTab(state = state)
-                    DetailTab.Settlement -> SettlementTab(state = state, onMarkPaid = onMarkPaid)
+                    DetailTab.Settlement -> SettlementTab(state = state, onMarkPaid = onMarkPaid, onUndoPayment = onUndoPayment)
                 }
             }
         }
