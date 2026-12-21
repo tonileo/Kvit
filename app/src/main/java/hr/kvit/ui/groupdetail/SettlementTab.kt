@@ -30,7 +30,7 @@ import hr.kvit.ui.format.formatMoney
 import hr.kvit.ui.theme.AmountStyle
 
 @Composable
-fun SettlementTab(state: GroupDetailUiState, onPaidChange: (TransferItem, Boolean) -> Unit) {
+fun SettlementTab(state: GroupDetailUiState, onMarkPaid: (TransferItem) -> Unit) {
     val currency = state.group?.currency.orEmpty()
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -47,7 +47,7 @@ fun SettlementTab(state: GroupDetailUiState, onPaidChange: (TransferItem, Boolea
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 itemsIndexed(state.transfers) { _, item ->
-                    TransferCard(item = item, currency = currency, onPaidChange = { onPaidChange(item, it) })
+                    TransferCard(item = item, currency = currency, onMarkPaid = { onMarkPaid(item) })
                 }
             }
         }
@@ -55,7 +55,7 @@ fun SettlementTab(state: GroupDetailUiState, onPaidChange: (TransferItem, Boolea
 }
 
 @Composable
-private fun TransferCard(item: TransferItem, currency: String, onPaidChange: (Boolean) -> Unit) {
+private fun TransferCard(item: TransferItem, currency: String, onMarkPaid: () -> Unit) {
     KvitCard(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.padding(14.dp),
@@ -73,7 +73,7 @@ private fun TransferCard(item: TransferItem, currency: String, onPaidChange: (Bo
             Column(modifier = Modifier.weight(1f)) {
                 Text("${item.fromName} → ${item.toName}", style = MaterialTheme.typography.titleMedium)
                 Text(
-                    if (item.isPaid) "plaćeno" else "treba uplatiti",
+                    "treba uplatiti",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -83,7 +83,7 @@ private fun TransferCard(item: TransferItem, currency: String, onPaidChange: (Bo
                 formatMoney(item.amountCents, currency),
                 style = MaterialTheme.typography.titleMedium.merge(AmountStyle),
             )
-            Checkbox(checked = item.isPaid, onCheckedChange = onPaidChange)
+            Checkbox(checked = false, onCheckedChange = { onMarkPaid() })
         }
     }
 }

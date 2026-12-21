@@ -44,7 +44,6 @@ data class TransferItem(
     val amountCents: Long,
     val fromMemberId: Long = 0,
     val toMemberId: Long = 0,
-    val isPaid: Boolean = false,
 )
 
 data class GroupDetailUiState(
@@ -72,10 +71,9 @@ class GroupDetailViewModel(
         expenseRepository.observeByGroup(groupId),
         expenseToDelete,
         paidTransferRepository.observeByGroup(groupId),
-    ) { group, members, expenses, pending, paidList ->
-        val paidKeys = paidList.map { Triple(it.fromMemberId, it.toMemberId, it.amountCents) }.toSet()
+    ) { group, members, expenses, pending, payments ->
         val names = members.associate { it.id to it.name }
-        val balanceByMember = calculateBalances(members.map { it.id }, expenses)
+        val balanceByMember = calculateBalances(members.map { it.id }, expenses, payments)
         GroupDetailUiState(
             group = group,
             balances = members
@@ -88,7 +86,6 @@ class GroupDetailViewModel(
                     amountCents = it.amountCents,
                     fromMemberId = it.fromMemberId,
                     toMemberId = it.toMemberId,
-                    isPaid = Triple(it.fromMemberId, it.toMemberId, it.amountCents) in paidKeys,
                 )
             },
             expenses = expenses.map {
@@ -109,16 +106,15 @@ class GroupDetailViewModel(
 
     fun onDeleteRequest(item: ExpenseItem) = expenseToDelete.update { item }
 
-    fun onPaidChange(item: TransferItem, isPaid: Boolean) {
+    fun onMarkPaid(item: TransferItem) {
         viewModelScope.launch {
-            paidTransferRepository.setPaid(
+            paidTransferRepository.add(
                 PaidTransferEntity(
                     groupId = groupId,
                     fromMemberId = item.fromMemberId,
                     toMemberId = item.toMemberId,
                     amountCents = item.amountCents,
-                ),
-                isPaid,
+                )
             )
         }
     }

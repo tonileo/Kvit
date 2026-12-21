@@ -59,7 +59,7 @@ fun GroupDetailRoute(
         onDeleteRequest = viewModel::onDeleteRequest,
         onDeleteConfirm = viewModel::onDeleteConfirm,
         onDeleteDismiss = viewModel::onDeleteDismiss,
-        onPaidChange = viewModel::onPaidChange,
+        onMarkPaid = viewModel::onMarkPaid,
     )
 }
 
@@ -73,12 +73,11 @@ fun GroupDetailScreen(
     onDeleteRequest: (ExpenseItem) -> Unit,
     onDeleteConfirm: () -> Unit,
     onDeleteDismiss: () -> Unit,
-    onPaidChange: (TransferItem, Boolean) -> Unit,
+    onMarkPaid: (TransferItem) -> Unit,
 ) {
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     val tabs = DetailTab.entries
     val context = LocalContext.current
-    val unpaidTransfers = state.transfers.filter { !it.isPaid }
 
     Scaffold(
         topBar = {
@@ -120,13 +119,13 @@ fun GroupDetailScreen(
                     icon = { Icon(Icons.Default.Add, contentDescription = null) },
                     text = { Text("Trošak") },
                 )
-            } else if (tabs[selectedTab] == DetailTab.Settlement && unpaidTransfers.isNotEmpty()) {
+            } else if (tabs[selectedTab] == DetailTab.Settlement && state.transfers.isNotEmpty()) {
                 ExtendedFloatingActionButton(
                     onClick = {
                         val text = buildSettlementText(
                             groupName = state.group?.name.orEmpty(),
                             currency = state.group?.currency.orEmpty(),
-                            transfers = unpaidTransfers,
+                            transfers = state.transfers,
                         )
                         shareText(context, text)
                     },
@@ -150,7 +149,7 @@ fun GroupDetailScreen(
                         onDeleteDismiss = onDeleteDismiss,
                     )
                     DetailTab.Balance -> BalanceTab(state = state)
-                    DetailTab.Settlement -> SettlementTab(state = state, onPaidChange = onPaidChange)
+                    DetailTab.Settlement -> SettlementTab(state = state, onMarkPaid = onMarkPaid)
                 }
             }
         }
