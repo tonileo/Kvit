@@ -10,9 +10,11 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import hr.kvit.data.local.AppDatabase
 import hr.kvit.data.local.entity.ExpenseEntity
 import hr.kvit.data.local.entity.GroupEntity
+import hr.kvit.data.local.entity.PaidTransferEntity
 import hr.kvit.data.repository.ExpenseRepository
 import hr.kvit.data.repository.GroupRepository
 import hr.kvit.data.repository.MemberRepository
+import hr.kvit.data.repository.PaidTransferRepository
 import hr.kvit.domain.calculateBalances
 import hr.kvit.domain.simplifyDebts
 import hr.kvit.ui.navigation.Screen
@@ -40,6 +42,9 @@ data class TransferItem(
     val fromName: String,
     val toName: String,
     val amountCents: Long,
+    val fromMemberId: Long = 0,
+    val toMemberId: Long = 0,
+    val isPaid: Boolean = false,
 )
 
 data class GroupDetailUiState(
@@ -55,7 +60,8 @@ class GroupDetailViewModel(
     groupRepository: GroupRepository,
     memberRepository: MemberRepository,
     private val expenseRepository: ExpenseRepository,
-    groupId: Long,
+    private val paidTransferRepository: PaidTransferRepository,
+    private val groupId: Long,
 ) : ViewModel() {
 
     private val expenseToDelete = MutableStateFlow<ExpenseItem?>(null)
@@ -65,7 +71,9 @@ class GroupDetailViewModel(
         memberRepository.observeByGroup(groupId),
         expenseRepository.observeByGroup(groupId),
         expenseToDelete,
-    ) { group, members, expenses, pending ->
+        paidTransferRepository.observeByGroup(groupId),
+    ) { group, members, expenses, pending, paidList ->
+        val paidKeys = paidList.map { Triple(it.fromMemberId, it.toMemberId, it.amountCents) }.toSet()
         val names = members.associate { it.id to it.name }
         val balanceByMember = calculateBalances(members.map { it.id }, expenses)
         GroupDetailUiState(
@@ -78,6 +86,9 @@ class GroupDetailViewModel(
                     fromName = names[it.fromMemberId].orEmpty(),
                     toName = names[it.toMemberId].orEmpty(),
                     amountCents = it.amountCents,
+                    fromMemberId = it.fromMemberId,
+                    toMemberId = it.toMemberId,
+                    isPaid = Triple(it.fromMemberId, it.toMemberId, it.amountCents) in paidKeys,
                 )
             },
             expenses = expenses.map {
@@ -98,6 +109,20 @@ class GroupDetailViewModel(
 
     fun onDeleteRequest(item: ExpenseItem) = expenseToDelete.update { item }
 
+    fun onPaidChange(item: TransferItem, isPaid: Boolean) {
+        viewModelScope.launch {
+            paidTransferRepository.setPaid(
+                PaidTransferEntity(
+                    groupId = groupId,
+                    fromMemberId = item.fromMemberId,
+                    toMemberId = item.toMemberId,
+                    amountCents = item.amountCents,
+                ),
+                isPaid,
+            )
+        }
+    }
+
     fun onDeleteDismiss() = expenseToDelete.update { null }
 
     fun onDeleteConfirm() {
@@ -116,6 +141,7 @@ class GroupDetailViewModel(
                     GroupRepository(db),
                     MemberRepository(db.memberDao()),
                     ExpenseRepository(db.expenseDao()),
+                    PaidTransferRepository(db.paidTransferDao()),
                     groupId,
                 )
             }

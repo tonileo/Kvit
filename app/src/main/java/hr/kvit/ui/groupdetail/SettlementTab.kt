@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Handshake
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -29,7 +30,7 @@ import hr.kvit.ui.format.formatMoney
 import hr.kvit.ui.theme.AmountStyle
 
 @Composable
-fun SettlementTab(state: GroupDetailUiState) {
+fun SettlementTab(state: GroupDetailUiState, onPaidChange: (TransferItem, Boolean) -> Unit) {
     val currency = state.group?.currency.orEmpty()
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -46,7 +47,7 @@ fun SettlementTab(state: GroupDetailUiState) {
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 itemsIndexed(state.transfers) { _, item ->
-                    TransferCard(item = item, currency = currency)
+                    TransferCard(item = item, currency = currency, onPaidChange = { onPaidChange(item, it) })
                 }
             }
         }
@@ -54,7 +55,7 @@ fun SettlementTab(state: GroupDetailUiState) {
 }
 
 @Composable
-private fun TransferCard(item: TransferItem, currency: String) {
+private fun TransferCard(item: TransferItem, currency: String, onPaidChange: (Boolean) -> Unit) {
     KvitCard(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.padding(14.dp),
@@ -72,7 +73,7 @@ private fun TransferCard(item: TransferItem, currency: String) {
             Column(modifier = Modifier.weight(1f)) {
                 Text("${item.fromName} → ${item.toName}", style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "treba uplatiti",
+                    if (item.isPaid) "plaćeno" else "treba uplatiti",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -82,6 +83,7 @@ private fun TransferCard(item: TransferItem, currency: String) {
                 formatMoney(item.amountCents, currency),
                 style = MaterialTheme.typography.titleMedium.merge(AmountStyle),
             )
+            Checkbox(checked = item.isPaid, onCheckedChange = onPaidChange)
         }
     }
 }
