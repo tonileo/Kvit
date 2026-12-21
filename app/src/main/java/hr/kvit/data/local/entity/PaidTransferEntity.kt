@@ -15,10 +15,7 @@ import androidx.room.PrimaryKey
             onDelete = ForeignKey.CASCADE,
         ),
     ],
-    indices = [
-        Index("groupId"),
-        Index(value = ["groupId", "fromMemberId", "toMemberId", "amountCents"], unique = true),
-    ],
+    indices = [Index("groupId")],
 )
 data class PaidTransferEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -26,4 +23,5 @@ data class PaidTransferEntity(
     val fromMemberId: Long,
     val toMemberId: Long,
     val amountCents: Long,
+    val createdAt: Long = System.currentTimeMillis(),
 )

@@ -11,7 +11,7 @@ class PaidTransferRepository(private val dao: PaidTransferDao) {
         if (isPaid) {
             dao.insert(paid)
         } else {
-            dao.delete(paid.groupId, paid.fromMemberId, paid.toMemberId, paid.amountCents)
+            dao.deleteLatestMatching(paid.groupId, paid.fromMemberId, paid.toMemberId, paid.amountCents)
         }
     }
 }

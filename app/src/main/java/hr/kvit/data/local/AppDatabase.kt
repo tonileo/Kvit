@@ -24,7 +24,7 @@ import hr.kvit.data.local.entity.PaidTransferEntity
         ExpenseShareEntity::class,
         PaidTransferEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -50,6 +50,25 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE `paid_transfers_new` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`groupId` INTEGER NOT NULL, `fromMemberId` INTEGER NOT NULL, `toMemberId` INTEGER NOT NULL, " +
+                        "`amountCents` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, " +
+                        "FOREIGN KEY(`groupId`) REFERENCES `groups`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE)"
+                )
+                db.execSQL(
+                    "INSERT INTO `paid_transfers_new` (`id`, `groupId`, `fromMemberId`, `toMemberId`, `amountCents`, `createdAt`) " +
+                        "SELECT `id`, `groupId`, `fromMemberId`, `toMemberId`, `amountCents`, " +
+                        "CAST(strftime('%s','now') AS INTEGER) * 1000 FROM `paid_transfers`"
+                )
+                db.execSQL("DROP TABLE `paid_transfers`")
+                db.execSQL("ALTER TABLE `paid_transfers_new` RENAME TO `paid_transfers`")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_paid_transfers_groupId` ON `paid_transfers` (`groupId`)")
+            }
+        }
+
         @Volatile
         private var instance: AppDatabase? = null
 
@@ -59,7 +78,7 @@ abstract class AppDatabase : RoomDatabase() {
                     context.applicationContext,
                     AppDatabase::class.java,
                     "kvit.db",
-                ).addMigrations(MIGRATION_1_2).build().also { instance = it }
+                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build().also { instance = it }
             }
     }
 }
