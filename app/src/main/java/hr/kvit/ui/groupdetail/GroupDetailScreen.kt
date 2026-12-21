@@ -10,6 +10,10 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material.icons.filled.Balance
 import androidx.compose.material.icons.filled.Handshake
 import androidx.compose.material.icons.filled.Receipt
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.ui.platform.LocalContext
+import hr.kvit.ui.format.buildSettlementText
+import hr.kvit.ui.format.shareText
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -71,6 +75,7 @@ fun GroupDetailScreen(
 ) {
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     val tabs = DetailTab.entries
+    val context = LocalContext.current
 
     Scaffold(
         topBar = {
@@ -111,6 +116,22 @@ fun GroupDetailScreen(
                     contentColor = MaterialTheme.colorScheme.onPrimary,
                     icon = { Icon(Icons.Default.Add, contentDescription = null) },
                     text = { Text("Trošak") },
+                )
+            } else if (tabs[selectedTab] == DetailTab.Settlement && state.transfers.isNotEmpty()) {
+                ExtendedFloatingActionButton(
+                    onClick = {
+                        val text = buildSettlementText(
+                            groupName = state.group?.name.orEmpty(),
+                            currency = state.group?.currency.orEmpty(),
+                            transfers = state.transfers,
+                        )
+                        shareText(context, text)
+                    },
+                    shape = PillShape,
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                    icon = { Icon(Icons.Default.Share, contentDescription = null) },
+                    text = { Text("Podijeli") },
                 )
             }
         },
