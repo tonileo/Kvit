@@ -15,13 +15,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Handshake
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -104,8 +103,8 @@ private fun PaymentCard(payment: PaymentItem, currency: String, onUndo: () -> Un
                 formatMoney(payment.amountCents, currency),
                 style = MaterialTheme.typography.titleMedium.merge(AmountStyle),
             )
-            IconButton(onClick = onUndo) {
-                Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = "Poništi uplatu")
+            TextButton(onClick = onUndo) {
+                Text("Poništi")
             }
         }
     }
